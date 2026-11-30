@@ -67,12 +67,16 @@ Tests: `backend/tests/test_symlink_detector.py`
 
 ### oauth-scope-auditor — OAuth scope auditor for connectors (issue #385)
 
-Status: planned
+Status: done
 
 Acceptance:
 - Checks declared scopes against required API scopes
 - Identifies missing scopes (e.g., gmail.settings.basic)
 - Generates remediation report
+
+Implementation: `backend/app/services/oauth_scope_auditor.py`, `backend/app/api/routes/oauth_scope.py`
+
+Tests: `backend/tests/test_oauth_scope_auditor.py`
 
 ### llm-explanations — Opt-in LLM explanations for validation findings
 
