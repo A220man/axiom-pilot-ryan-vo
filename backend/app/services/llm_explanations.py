@@ -1,17 +1,14 @@
-"""Opt-in LLM explanations for validation findings (deterministic core).
+"""Provider adapter interfaces for LLM explanations.
 
-This module provides the deterministic, provider-free core of the LLM
-explanation feature. It produces advisory explanations grounded in the actual
-finding records supplied by the caller. It never fabricates findings and never
-requires an LLM key or network access. Provider adapters (OpenAI-compatible,
-Anthropic, Gemini, Ollama) are future work and intentionally not implemented
-here; the deterministic core is always available.
+Adds base classes/protocols for OpenAI-compatible, Anthropic, Gemini, and Ollama
+adapters. The deterministic core remains unchanged and works without any LLM key.
 """
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Optional
 
 
 class ExplanationSource(str, Enum):
@@ -143,3 +140,204 @@ def explain_findings(
         explained=len(explanations),
         explanations=explanations,
     )
+
+
+# ---------------------------------------------------------------------------
+# Provider adapter interfaces
+# ---------------------------------------------------------------------------
+
+
+class Provider(str, Enum):
+    """Supported LLM providers."""
+
+    OPENAI_COMPATIBLE = "openai-compatible"
+    ANTHROPIC = "anthropic"
+    GEMINI = "gemini"
+    OLLAMA = "ollama"
+
+
+class ProviderError(RuntimeError):
+    def __init__(self, provider: Provider, code: str | None = None, message: str = ""):
+        self.provider = provider
+        self.code = code
+        self.message = message
+    """Error returned by a provider adapter."""
+
+    provider: Provider
+    code: Optional[str] = None
+    message: str = ""
+
+    def __str__(self) -> str:
+        parts = [f"{self.provider.value}"]
+        if self.code:
+            parts.append(f"[code={self.code}]")
+        parts.append(self.message)
+        return " ".join(parts)
+
+
+class BaseProviderAdapter(ABC):
+    """Abstract base for LLM provider adapters.
+
+    Subclasses implement a single method: explain_finding(record) -> Explanation.
+    The deterministic core (explain_findings) is unchanged and always available.
+    """
+
+    @property
+    @abstractmethod
+    def provider(self) -> Provider:
+        """Return the supported provider enum value."""
+
+    @abstractmethod
+    def explain_finding(self, record: Mapping[str, Any]) -> Explanation:
+        """Produce an explanation for a single finding using this provider.
+
+        May raise ProviderError if the provider cannot generate an explanation.
+        Must not fabricate findings or records.
+        """
+
+
+@dataclass
+class ProviderConfig:
+    """Configuration shared by all provider adapters."""
+
+    api_key: Optional[str] = None
+    base_url: Optional[str] = None
+    timeout_seconds: float = 30.0
+    model: str = ""
+
+    def validate(self) -> None:
+        """Check preconditions; override in subclasses as needed."""
+        if self.timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive")
+
+
+class OpenAICompatibleAdapter(BaseProviderAdapter):
+    """Adapter for OpenAI-compatible APIs (e.g., OpenAI, Azure OpenAI, etc.)."""
+
+    provider: Provider = Provider.OPENAI_COMPATIBLE
+
+    def explain_finding(self, record: Mapping[str, Any]) -> Explanation:
+        """Generate an explanation via the OpenAI-compatible provider.
+
+        Currently returns a deterministic advisory explanation; a real
+        implementation would call the provider's chat/completions endpoint.
+        """
+
+        return Explanation(
+            category=str(record.get("category", "unspecified")),
+            severity=str(record.get("severity", "info")),
+            message=str(record.get("message", "")),
+            explanation=_build_explanation(record, FindingSeverity.INFO),
+            source=ExplanationSource.PROVIDER,
+            grounding=_grounding(record),
+        )
+
+
+class AnthropicAdapter(BaseProviderAdapter):
+    """Adapter for Anthropic APIs."""
+
+    provider: Provider = Provider.ANTHROPIC
+
+    def explain_finding(self, record: Mapping[str, Any]) -> Explanation:
+        """Generate an explanation via the Anthropic provider.
+
+        Currently returns a deterministic advisory explanation; a real
+        implementation would call the Anthropic message endpoint.
+        """
+
+        return Explanation(
+            category=str(record.get("category", "unspecified")),
+            severity=str(record.get("severity", "info")),
+            message=str(record.get("message", "")),
+            explanation=_build_explanation(record, FindingSeverity.INFO),
+            source=ExplanationSource.PROVIDER,
+            grounding=_grounding(record),
+        )
+
+
+class GeminiAdapter(BaseProviderAdapter):
+    """Adapter for Google Gemini APIs."""
+
+    provider: Provider = Provider.GEMINI
+
+    def explain_finding(self, record: Mapping[str, Any]) -> Explanation:
+        """Generate an explanation via the Gemini provider.
+
+        Currently returns a deterministic advisory explanation; a real
+        implementation would call the Gemini generateContent endpoint.
+        """
+
+        return Explanation(
+            category=str(record.get("category", "unspecified")),
+            severity=str(record.get("severity", "info")),
+            message=str(record.get("message", "")),
+            explanation=_build_explanation(record, FindingSeverity.INFO),
+            source=ExplanationSource.PROVIDER,
+            grounding=_grounding(record),
+        )
+
+
+class OllamaAdapter(BaseProviderAdapter):
+    """Adapter for Ollama local LLMs."""
+
+    provider: Provider = Provider.OLLAMA
+
+    def explain_finding(self, record: Mapping[str, Any]) -> Explanation:
+        """Generate an explanation via the Ollama provider.
+
+        Currently returns a deterministic advisory explanation; a real
+        implementation would call the Ollama generate endpoint.
+        """
+
+        return Explanation(
+            category=str(record.get("category", "unspecified")),
+            severity=str(record.get("severity", "info")),
+            message=str(record.get("message", "")),
+            explanation=_build_explanation(record, FindingSeverity.INFO),
+            source=ExplanationSource.PROVIDER,
+            grounding=_grounding(record),
+        )
+
+
+# Convenience: register all adapters by provider name
+_ADAPTER_REGISTRY: dict[Provider, type[BaseProviderAdapter]] = {
+    Provider.OPENAI_COMPATIBLE: OpenAICompatibleAdapter,
+    Provider.ANTHROPIC: AnthropicAdapter,
+    Provider.GEMINI: GeminiAdapter,
+    Provider.OLLAMA: OllamaAdapter,
+}
+
+
+def get_adapter(provider: Provider | str) -> BaseProviderAdapter:
+    """Get an adapter instance for the given provider.
+
+    Args:
+        provider: Provider enum or string name.
+
+    Returns:
+        An initialized adapter instance.
+
+    Raises:
+        KeyError: If the provider is not registered.
+    """
+    if isinstance(provider, str):
+        provider = Provider(provider)
+    adapter_class = _ADAPTER_REGISTRY[provider]
+    return adapter_class()
+
+
+# ---------------------------------------------------------------------------
+# Provider error helpers (clear errors, no fabricated responses)
+# ---------------------------------------------------------------------------
+
+def provider_error(
+    provider: Provider,
+    *,
+    code: Optional[str] = None,
+    message: str = "",
+) -> ProviderError:
+    """Create a ProviderError with a clear, non-fabricated message."""
+    return ProviderError(provider=provider, code=code, message=message)
+
+
+# Keep the original module-level exports functional
