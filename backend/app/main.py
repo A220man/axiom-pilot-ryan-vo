@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
 from app.core.database import close_db, init_db
-from app.api.routes import health, auth, diff_quality, symlink_detector, oauth_scope
+from app.api.routes import health, auth, diff_quality, symlink_detector, oauth_scope, llm_explanations
 
 settings = get_settings()
 
@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(symlink_detector.router)
     app.include_router(oauth_scope.router)
     app.include_router(auth.router)
+    app.include_router(llm_explanations.router)
 
     # Static files for frontend build (production)
     # app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="static")
