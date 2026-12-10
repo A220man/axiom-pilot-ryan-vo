@@ -104,19 +104,14 @@
     {
       "id": "oauth-scope-auditor",
       "title": "OAuth scope auditor for connectors (issue #385)",
-      "status": "done",
+      "status": "planned",
       "acceptance": [
         "Checks declared scopes against required API scopes",
         "Identifies missing scopes (e.g., gmail.settings.basic)",
         "Generates remediation report"
       ],
-      "implementation": [
-        "backend/app/services/oauth_scope_auditor.py",
-        "backend/app/api/routes/oauth_scope.py"
-      ],
-      "tests": [
-        "backend/tests/test_oauth_scope_auditor.py"
-      ]
+      "implementation": [],
+      "tests": []
     },
     {
       "id": "llm-explanations",
