@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_feature": "diff-quality-analyzer",
+  "current_feature": "oauth-scope-auditor",
   "features": [
     {
       "id": "core-skeleton",
@@ -104,7 +104,7 @@
     {
       "id": "oauth-scope-auditor",
       "title": "OAuth scope auditor for connectors (issue #385)",
-      "status": "planned",
+      "status": "done",
       "acceptance": [
         "Checks declared scopes against required API scopes",
         "Identifies missing scopes (e.g., gmail.settings.basic)",

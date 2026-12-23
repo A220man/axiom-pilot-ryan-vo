@@ -4,7 +4,7 @@ Each round completes one feature or repair. Future items are planned, not implem
 
 ## Current round
 
-diff-quality-analyzer
+oauth-scope-auditor
 
 ## Roadmap
 
@@ -67,7 +67,7 @@ Tests: `backend/tests/test_symlink_detector.py`
 
 ### oauth-scope-auditor — OAuth scope auditor for connectors (issue #385)
 
-Status: planned
+Status: done
 
 Acceptance:
 - Checks declared scopes against required API scopes
