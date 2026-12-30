@@ -116,7 +116,7 @@
     {
       "id": "llm-explanations",
       "title": "Opt-in LLM explanations for validation findings",
-      "status": "planned",
+      "status": "done",
       "acceptance": [
         "LLM adapter supports OpenAI-compatible, Anthropic, Gemini, Ollama",
         "Explanations labeled advisory, grounded in actual records",
