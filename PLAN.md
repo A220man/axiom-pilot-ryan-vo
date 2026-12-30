@@ -76,7 +76,7 @@ Acceptance:
 
 ### llm-explanations — Opt-in LLM explanations for validation findings
 
-Status: planned
+Status: done
 
 Acceptance:
 - LLM adapter supports OpenAI-compatible, Anthropic, Gemini, Ollama
